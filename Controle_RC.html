@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Controle RC ESP32 Wi-Fi</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f0f12 0%, #1a1a20 50%, #0f0f12 100%);
+            --card-bg: rgba(25, 25, 30, 0.90);
+            --text-color: #ffffff;
+            --border-color: #3b3b45;
+            --btn-border: rgba(255, 255, 255, 0.25);
+            --eco-color: #008037;
+            --trail-color: #d97706;
+            --sport-color: #dc2626;
+            --headlight-color: #1e3a8a;
+            --hazard-color: #ca8a04;
+            --horn-color: #6b7280;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        #controller-wrapper {
+            background-color: var(--card-bg);
+            backdrop-filter: blur(12px);
+            padding: 24px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 40px 0 rgba(0, 0, 0, 0.6);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin: 0;
+            color: #f0f0f0;
+            font-weight: 600;
+        }
+
+        .wifi-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 130px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .wifi-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: #00e676;
+        }
+
+        .wifi-bar-track {
+            width: 100%;
+            height: 8px;
+            background-color: #333;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid #444;
+        }
+
+        #wifi-bar-fill {
+            height: 100%;
+            width: 100%;
+            background-color: #00e676;
+            transition: width 0.4s ease, background-color 0.4s ease;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        #status-group {
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 12px;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        #status-display {
+            color: #4ade80;
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 10px;
+            border-radius: 5px;
+            background: linear-gradient(to right, #00ffff, #0080ff, #00ff66, #ffff00, #ff8000, #ff0000);
+            outline: none;
+            transition: background 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            border: 2px solid #555;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+            transition: transform 0.15s, background-color 0.15s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #f5f5f5;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:active {
+            box-shadow: 0 0 12px rgba(224, 224, 224, 0.6);
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .drive-modes {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            padding: 14px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border: 1px solid var(--btn-border);
+            border-radius: 8px;
+            background-color: #2a2a2a;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        .btn-eco { background-color: var(--eco-color) !important; filter: drop-shadow(0 0 8px rgba(0, 128, 55, 0.3)); }
+        .btn-trail { background-color: var(--trail-color) !important; filter: drop-shadow(0 0 8px rgba(217, 119, 6, 0.3)); }
+        .btn-sport { background-color: var(--sport-color) !important; filter: drop-shadow(0 0 8px rgba(220, 38, 38, 0.3)); }
+
+        .btn-headlights { background-color: var(--headlight-color) !important; }
+        .btn-horn { background-color: var(--horn-color) !important; color: #111 !important; }
+        .btn-hazards { background-color: var(--hazard-color) !important; color: #111 !important; }
+
+        #factory-reset {
+            width: 100%;
+            background-color: #b91c1c;
+            padding: 16px;
+            font-size: 1rem;
+            margin-top: 5px;
+            border-color: #dc2626;
+        }
+
+        #factory-reset:hover {
+            background-color: #dc2626;
+        }
+
+        #factory-reset:active {
+            background-color: #991b1b;
+        }
+
+        #telemetry {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            font-family: monospace;
+            text-align: left;
+            font-size: 1rem;
+            line-height: 1.8;
+            margin-bottom: 15px;
+            color: #d1d5db;
+        }
+
+        #telemetry div {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        #telemetry span {
+            color: #4ade80;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="controller-wrapper">
+        <div class="header-container">
+            <h1>Controle RC ESP32</h1>
+            <div class="wifi-container">
+                <div class="wifi-header">
+                    <span>Wi-Fi</span>
+                    <span id="wifi-pct">100%</span>
+                </div>
+                <div class="wifi-bar-track">
+                    <div id="wifi-bar-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">
+                <span>Aceleração</span>
+                <span id="throttle-val">1500 (0%)</span>
+            </div>
+            <input type="range" id="throttle" min="1000" max="2000" value="1500" oninput="updateESC('throttle')">
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">
+                <span>Direção</span>
+                <span id="steering-val">1500 (0%)</span>
+            </div>
+            <input type="range" id="steering" min="1000" max="2000" value="1500" oninput="updateESC('steering')">
+        </div>
+
+        <div id="status-group">
+            Modo de Condução: <span id="status-display">Normal</span>
+        </div>
+
+        <div class="control-group">
+            <div class="drive-modes">
+                <button class="btn-eco" onclick="sendCommand('MODE_ECO')">Eco</button>
+                <button class="btn-trail" onclick="sendCommand('MODE_TRAIL')">Trilha</button>
+                <button class="btn-sport" onclick="sendCommand('MODE_SPORT')">Sport</button>
+            </div>
+            
+            <div style="height: 1px; background: rgba(255,255,255,0.08); margin: 15px 0;"></div>
+
+            <div class="button-group">
+                <button class="btn-headlights" onclick="sendCommand('HEADLIGHTS')">Farol</button>
+                <button class="btn-horn" onclick="sendCommand('HORN')">Buzina</button>
+                <button class="btn-hazards" onclick="sendCommand('HAZARDS')">Alerta</button>
+                <button style="background: #374151;" onclick="sendCommand('ACTION4')">Ação 4</button>
+            </div>
+            
+            <div id="telemetry">
+                <div>Velocidade: <span id="speed">0</span> km/h</div>
+                <div>Bateria: <span id="battery">11.1</span> V</div>
+                <div>Temperatura ESC: <span id="esc-temp">35</span> °C</div>
+                <div>Temperatura Bateria: <span id="battery-temp">30</span> °C</div>
+            </div>
+
+            <button id="factory-reset" onclick="factoryReset()">Resetar para Padrão</button>
+        </div>
+    </div>
+
+    <script>
+        const throttleInput = document.getElementById('throttle');
+        const steeringInput = document.getElementById('steering');
+        const throttleValDisplay = document.getElementById('throttle-val');
+        const steeringValDisplay = document.getElementById('steering-val');
+        const statusDisplay = document.getElementById('status-display');
+
+        function sendCommand(action) {
+            console.log("Comando enviado:", action);
+            
+            if (action === 'MODE_ECO') {
+                statusDisplay.innerText = "Eco";
+                statusDisplay.style.color = "#008037";
+            } else if (action === 'MODE_TRAIL') {
+                statusDisplay.innerText = "Trilha";
+                statusDisplay.style.color = "#d97706";
+            } else if (action === 'MODE_SPORT') {
+                statusDisplay.innerText = "Sport";
+                statusDisplay.style.color = "#dc2626";
+            }
+        }
+
+        function updatePercentage(id, val, displayElement) {
+            const percent = Math.round(((val - 1500) / 500) * 100);
+            const sign = percent > 0 ? '+' : '';
+            displayElement.textContent = `${val} (${sign}${percent}%)`;
+        }
+
+        function updateESC(id) {
+            const slider = document.getElementById(id);
+            if (id === 'throttle') {
+                updatePercentage('throttle', slider.value, throttleValDisplay);
+                console.log("Aceleração:", slider.value);
+            } else {
+                updatePercentage('steering', slider.value, steeringValDisplay);
+                console.log("Direção:", slider.value);
+            }
+        }
+
+        function factoryReset() {
+            throttleInput.value = 1500;
+            steeringInput.value = 1500;
+            updateESC('throttle');
+            updateESC('steering');
+            statusDisplay.innerText = "Normal";
+            statusDisplay.style.color = "#4ade80";
+            sendCommand('FACTORY_RESET');
+        }
+
+        setInterval(() => {
+            document.getElementById('speed').innerText = Math.floor(Math.random() * 20);
+            document.getElementById('battery').innerText = (11.1 + Math.random() * 0.5).toFixed(1);
+            document.getElementById('esc-temp').innerText = Math.floor(30 + Math.random() * 10);
+            document.getElementById('battery-temp').innerText = Math.floor(25 + Math.random() * 8);
+
+            const simulatedWifi = Math.floor(80 + Math.random() * 20);
+            document.getElementById('wifi-pct').innerText = simulatedWifi + '%';
+
+            const wifiFill = document.getElementById('wifi-bar-fill');
+            wifiFill.style.width = simulatedWifi + '%';
+
+            if (simulatedWifi < 85) {
+                wifiFill.style.backgroundColor = '#f44336';
+            } else if (simulatedWifi < 92) {
+                wifiFill.style.backgroundColor = '#ffeb3b';
+            } else {
+                wifiFill.style.backgroundColor = '#00e676';
+            }
+        }, 2000);
+    </script>
+</body>
+</html>
